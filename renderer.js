@@ -498,6 +498,54 @@
 
     const [c1, c2] = getEdgePalette(timeSec);
 
+    if (settings.edgeAnimation === 'beatbars') {
+      // Symmetrical minimal edge spectrum bars + beat-reactive border rim
+      const spread = (24 + bass * 68 + beat * 44) * thickness * intensity;
+      const rimAlpha = Math.min(0.95, (0.22 + bass * 0.45 + beat * 0.45) * intensity);
+
+      edgeCtx.save();
+      edgeCtx.globalCompositeOperation = 'screen';
+
+      edgeCtx.globalAlpha = Math.min(0.7, (0.12 + bass * 0.35 + beat * 0.32) * intensity);
+      const topG = edgeCtx.createLinearGradient(0, 0, 0, spread);
+      topG.addColorStop(0, c1);
+      topG.addColorStop(1, 'rgba(0,0,0,0)');
+      edgeCtx.fillStyle = topG;
+      edgeCtx.fillRect(0, 0, w, spread);
+
+      const botG = edgeCtx.createLinearGradient(0, h, 0, h - spread);
+      botG.addColorStop(0, c2);
+      botG.addColorStop(1, 'rgba(0,0,0,0)');
+      edgeCtx.fillStyle = botG;
+      edgeCtx.fillRect(0, h - spread, w, spread);
+
+      const barCount = 36;
+      const barGap = w / (barCount * 2);
+      const barW = Math.max(2, barGap * 0.42);
+      edgeCtx.globalAlpha = Math.min(0.88, (0.35 + beat * 0.45) * intensity);
+      for (let i = 0; i < barCount; i++) {
+        const bin = freqData
+          ? freqData[Math.min(freqData.length - 1, Math.floor((i / barCount) * 44))] / 255
+          : Math.max(0.08, bass * (0.6 + 0.4 * Math.sin(timeSec * 5 + i * 0.45)));
+        const barH = (4 + bin * 38 + beat * 16) * thickness * intensity;
+        const xRight = w / 2 + i * barGap;
+        const xLeft = w / 2 - (i + 1) * barGap;
+
+        edgeCtx.fillStyle = i % 2 === 0 ? c1 : c2;
+        edgeCtx.fillRect(xRight, h - barH, barW, barH);
+        edgeCtx.fillRect(xLeft, h - barH, barW, barH);
+        edgeCtx.fillRect(xRight, 0, barW, barH * 0.55);
+        edgeCtx.fillRect(xLeft, 0, barW, barH * 0.55);
+      }
+
+      edgeCtx.globalAlpha = rimAlpha;
+      edgeCtx.strokeStyle = c1;
+      edgeCtx.lineWidth = (2.0 + beat * 3.5 + bass * 2.0) * thickness;
+      edgeCtx.strokeRect(1.5, 1.5, w - 3, h - 3);
+      edgeCtx.restore();
+      return;
+    }
+
     if (settings.edgeAnimation !== 'pulse') {
       // Beat-reactive glowing neon tube flowing along the screen borders (surges on beats/drops, rests between beats)
       const isPlaying = mediaState.active && mediaState.status === 'Playing';
@@ -888,7 +936,7 @@
   function applySettingsToUI() {
     optEdgeEnabled.checked = settings.edgeEnabled;
     optEdgeMode.value = settings.edgeMode;
-    optEdgeAnim.value = settings.edgeAnimation === 'pulse' ? 'pulse' : 'sweep';
+    optEdgeAnim.value = settings.edgeAnimation || 'sweep';
     optEdgeThickness.value = String(settings.edgeThickness || 1.0);
     optEdgeIntensity.value = String(settings.edgeIntensity);
     optPosterIntro.checked = settings.posterIntro !== false;
