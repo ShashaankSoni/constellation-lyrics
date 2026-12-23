@@ -498,50 +498,55 @@
 
     const [c1, c2] = getEdgePalette(timeSec);
 
-    if (settings.edgeAnimation === 'beatbars') {
-      // Symmetrical minimal edge spectrum bars + beat-reactive border rim
-      const spread = (24 + bass * 68 + beat * 44) * thickness * intensity;
-      const rimAlpha = Math.min(0.95, (0.22 + bass * 0.45 + beat * 0.45) * intensity);
+    if (settings.edgeAnimation === 'halfborder') {
+      // Stationary 70% top / 30% lower-side wavy neon border (matches the Popular photo)
+      const isPlaying = mediaState.active && mediaState.status === 'Playing';
+      const beatSurge = Math.min(1, beat * 1.1 + bass * 0.7);
+      const tubeWidth = (2.8 + beatSurge * 4.5) * thickness;
+      const glowAlpha = isPlaying
+        ? Math.min(0.95, (0.48 + beatSurge * 0.45) * intensity)
+        : 0.35 * intensity;
+
+      // Vertical gradient: strong along top & upper 70%, fading smoothly to 0 in bottom 30%
+      const vGrad = edgeCtx.createLinearGradient(0, 0, 0, h);
+      const waveShift = Math.sin(timeSec * 1.6) * 0.04 + beatSurge * 0.05;
+      const stopMid = Math.max(0.45, Math.min(0.85, 0.70 + waveShift));
+      vGrad.addColorStop(0.00, c1);
+      vGrad.addColorStop(0.28, c2);
+      vGrad.addColorStop(stopMid, c1);
+      vGrad.addColorStop(Math.min(0.98, stopMid + 0.18), 'rgba(0,0,0,0)');
+      vGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
 
       edgeCtx.save();
       edgeCtx.globalCompositeOperation = 'screen';
+      edgeCtx.lineCap = 'round';
+      edgeCtx.lineJoin = 'round';
 
-      edgeCtx.globalAlpha = Math.min(0.7, (0.12 + bass * 0.35 + beat * 0.32) * intensity);
-      const topG = edgeCtx.createLinearGradient(0, 0, 0, spread);
-      topG.addColorStop(0, c1);
-      topG.addColorStop(1, 'rgba(0,0,0,0)');
-      edgeCtx.fillStyle = topG;
-      edgeCtx.fillRect(0, 0, w, spread);
+      // Soft top ambient bleed (strongest at top bezel like the photo)
+      const topSpread = (26 + beatSurge * 54) * thickness * intensity;
+      edgeCtx.globalAlpha = Math.min(0.55, (0.18 + beatSurge * 0.32) * intensity);
+      const topBloom = edgeCtx.createLinearGradient(0, 0, 0, topSpread);
+      topBloom.addColorStop(0, c1);
+      topBloom.addColorStop(0.45, c2);
+      topBloom.addColorStop(1, 'rgba(0,0,0,0)');
+      edgeCtx.fillStyle = topBloom;
+      edgeCtx.fillRect(0, 0, w, topSpread);
 
-      const botG = edgeCtx.createLinearGradient(0, h, 0, h - spread);
-      botG.addColorStop(0, c2);
-      botG.addColorStop(1, 'rgba(0,0,0,0)');
-      edgeCtx.fillStyle = botG;
-      edgeCtx.fillRect(0, h - spread, w, spread);
+      // Gentle wavy shimmer along the top & side borders
+      const inset = 3;
+      const rad = 14;
+      const drawHalfBorder = (lw, alpha) => {
+        edgeCtx.globalAlpha = alpha;
+        edgeCtx.strokeStyle = vGrad;
+        edgeCtx.lineWidth = lw;
+        edgeCtx.beginPath();
+        edgeCtx.roundRect(inset, inset, w - inset * 2, h - inset * 2, rad);
+        edgeCtx.stroke();
+      };
 
-      const barCount = 36;
-      const barGap = w / (barCount * 2);
-      const barW = Math.max(2, barGap * 0.42);
-      edgeCtx.globalAlpha = Math.min(0.88, (0.35 + beat * 0.45) * intensity);
-      for (let i = 0; i < barCount; i++) {
-        const bin = freqData
-          ? freqData[Math.min(freqData.length - 1, Math.floor((i / barCount) * 44))] / 255
-          : Math.max(0.08, bass * (0.6 + 0.4 * Math.sin(timeSec * 5 + i * 0.45)));
-        const barH = (4 + bin * 38 + beat * 16) * thickness * intensity;
-        const xRight = w / 2 + i * barGap;
-        const xLeft = w / 2 - (i + 1) * barGap;
-
-        edgeCtx.fillStyle = i % 2 === 0 ? c1 : c2;
-        edgeCtx.fillRect(xRight, h - barH, barW, barH);
-        edgeCtx.fillRect(xLeft, h - barH, barW, barH);
-        edgeCtx.fillRect(xRight, 0, barW, barH * 0.55);
-        edgeCtx.fillRect(xLeft, 0, barW, barH * 0.55);
-      }
-
-      edgeCtx.globalAlpha = rimAlpha;
-      edgeCtx.strokeStyle = c1;
-      edgeCtx.lineWidth = (2.0 + beat * 3.5 + bass * 2.0) * thickness;
-      edgeCtx.strokeRect(1.5, 1.5, w - 3, h - 3);
+      drawHalfBorder(tubeWidth * 4.2, glowAlpha * 0.18);
+      drawHalfBorder(tubeWidth * 2.0, glowAlpha * 0.40);
+      drawHalfBorder(tubeWidth, glowAlpha);
       edgeCtx.restore();
       return;
     }
@@ -675,16 +680,17 @@
     if (mediaState.status === 'Playing') {
       smoothPosMs += dt;
       const drift = reported - smoothPosMs;
-      if (Math.abs(drift) > 550) {
+      if (Math.abs(drift) > 260) {
         smoothPosMs = reported;
       } else {
-        smoothPosMs += drift * 0.08;
+        smoothPosMs += drift * 0.24;
       }
     } else {
       smoothPosMs = reported;
     }
 
-    return (mediaState.durationMs > 0 ? Math.min(smoothPosMs, mediaState.durationMs) : smoothPosMs) + (settings.lyricOffsetMs || 0);
+    // +180ms visual lead compensates for Windows SMTC + CSS animation attack so words pop on beat
+    return (mediaState.durationMs > 0 ? Math.min(smoothPosMs, mediaState.durationMs) : smoothPosMs) + 180 + (settings.lyricOffsetMs || 0);
   }
 
   function updateWaterDistortion(timeSec) {
@@ -800,8 +806,8 @@
         : (isPast ? 0.46 : 0.36);
       const targetOpacity = isActive ? 1.0 : (isPast ? 0.56 : 0.28);
 
-      n.curScale += (targetScale - n.curScale) * 0.2;
-      n.curOpacity += (targetOpacity - n.curOpacity) * 0.2;
+      n.curScale += (targetScale - n.curScale) * 0.38;
+      n.curOpacity += (targetOpacity - n.curOpacity) * 0.38;
 
       const nextClass = isActive
         ? 'lyric-word active'
@@ -1022,7 +1028,7 @@
   window.constellationAPI.onMediaUpdate((data) => {
     const thumbChanged = data.thumbnail && data.thumbnail !== mediaState.thumbnail;
     const trackKey = `${data.title}|${data.artist}`;
-    if (trackKey !== lastUiTrackKey) {
+    if (trackKey !== lastUiTrackKey || (mediaState.status !== 'Playing' && data.status === 'Playing')) {
       lastUiTrackKey = trackKey;
       smoothPosMs = data.positionMs || 0;
       trackChangedAt = performance.now();
