@@ -809,27 +809,27 @@ canvas {
   text-overflow: ellipsis;
 }
 
-#btn-next-song {
-  padding: 5px 10px;
+.player-ctrl-btn {
+  padding: 5px 9px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.09);
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 180ms ease, border-color 180ms ease, transform 160ms ease, box-shadow 180ms ease;
 }
 
-#btn-next-song:hover {
+.player-ctrl-btn:hover {
   background: rgba(255, 255, 255, 0.22);
   border-color: rgba(255, 255, 255, 0.42);
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16);
 }
 
-#btn-next-song:active {
+.player-ctrl-btn:active {
   transform: translateY(0);
 }
 

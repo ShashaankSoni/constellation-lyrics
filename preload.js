@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('constellationAPI', {
   updateSettings: (partial) => ipcRenderer.send('update-settings', partial),
   getSettings: () => ipcRenderer.invoke('get-settings'),
   startDemo: () => ipcRenderer.send('start-demo'),
-  nextSong: () => ipcRenderer.send('media-next')
+  nextSong: () => ipcRenderer.send('media-next'),
+  togglePlayPause: () => ipcRenderer.send('media-toggle')
 });

@@ -395,6 +395,11 @@ app.whenReady().then(() => {
       fs.writeFileSync(SMTC_CMD_FILE, 'next', 'utf8');
     } catch {}
   });
+  ipcMain.on('media-toggle', () => {
+    try {
+      fs.writeFileSync(SMTC_CMD_FILE, 'toggle', 'utf8');
+    } catch {}
+  });
 
   startSmtcWorker();
 

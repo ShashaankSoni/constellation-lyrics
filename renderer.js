@@ -29,6 +29,7 @@
   const posterArtistEl = document.getElementById('poster-artist');
   const drawerMiniArtEl = document.getElementById('drawer-mini-art');
   const drawerSongNameEl = document.getElementById('drawer-song-name');
+  const btnPlayPauseEl = document.getElementById('btn-play-pause');
 
   const optEdgeEnabled = document.getElementById('opt-edge-enabled');
   const optEdgeMode = document.getElementById('opt-edge-mode');
@@ -914,6 +915,8 @@
       posterTitleEl.textContent = mediaState.title;
       posterArtistEl.textContent = mediaState.artist || '';
       drawerSongNameEl.textContent = mediaState.title;
+      btnPlayPauseEl.textContent = mediaState.status === 'Playing' ? '⏸' : '▶';
+      btnPlayPauseEl.title = mediaState.status === 'Playing' ? 'Pause' : 'Play';
       if (mediaState.thumbnail) {
         posterArtEl.src = mediaState.thumbnail;
         posterArtEl.style.display = 'block';
@@ -926,6 +929,7 @@
     } else {
       drawerSongNameEl.textContent = 'No song playing';
       drawerMiniArtEl.style.display = 'none';
+      btnPlayPauseEl.textContent = '▶';
     }
 
     if (settings.showTrackPill && mediaState.active && mediaState.title) {
@@ -1000,6 +1004,9 @@
   document.getElementById('btn-unlock').addEventListener('click', () => {
     toggleSettings(false);
     window.constellationAPI.unlock();
+  });
+  btnPlayPauseEl.addEventListener('click', () => {
+    window.constellationAPI.togglePlayPause();
   });
   document.getElementById('btn-next-song').addEventListener('click', () => {
     window.constellationAPI.nextSong();
