@@ -39,6 +39,7 @@
   const optPosterIntro = document.getElementById('opt-poster-intro');
   const optBgMode = document.getElementById('opt-bg-mode');
   const optLyricOffset = document.getElementById('opt-lyric-offset');
+  const offsetValEl = document.getElementById('offset-val');
   const optIdleSeconds = document.getElementById('opt-idle-seconds');
   const optIdleMusicOnly = document.getElementById('opt-idle-music-only');
   const optShowTrack = document.getElementById('opt-show-track');
@@ -92,7 +93,8 @@
   // Audio analyser state
   let analyser = null;
   let freqData = null;
-  let audioMetrics = { bass: 0, mids: 0, highs: 0, energy: 0 };
+  let audioMetrics = { bass: 0, mids: 0, highs: 0, energy: 0, beat: 0 };
+  let bassAvg = 0.1;
   let audioInitAttempted = false;
 
   // Resize canvases
@@ -148,7 +150,7 @@
       const src = ctx.createMediaStreamSource(new MediaStream(audioTracks));
       analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.78;
+      analyser.smoothingTimeConstant = 0.56;
       src.connect(analyser);
       freqData = new Uint8Array(analyser.frequencyBinCount);
     } catch {
@@ -157,7 +159,8 @@
   }
 
   function updateAudioMetrics() {
-    wordPulse *= 0.91;
+    wordPulse *= 0.88;
+    audioMetrics.beat *= 0.82;
 
     if (analyser && freqData) {
       analyser.getByteFrequencyData(freqData);
@@ -173,11 +176,16 @@
       const rawHighs = highSum / (36 * 255);
       const rawEnergy = rawBass * 0.55 + rawMids * 0.3 + rawHighs * 0.15;
 
-      if (rawEnergy > 0.01) {
-        audioMetrics.bass += (rawBass - audioMetrics.bass) * 0.35;
-        audioMetrics.mids += (rawMids - audioMetrics.mids) * 0.3;
-        audioMetrics.highs += (rawHighs - audioMetrics.highs) * 0.3;
-        audioMetrics.energy += (rawEnergy - audioMetrics.energy) * 0.32;
+      if (rawEnergy > 0.008) {
+        bassAvg = bassAvg * 0.94 + rawBass * 0.06;
+        const delta = rawBass - bassAvg;
+        if (delta > 0.045) {
+          audioMetrics.beat = Math.min(1, Math.max(audioMetrics.beat, delta * 3.8));
+        }
+        audioMetrics.bass += (rawBass - audioMetrics.bass) * 0.52;
+        audioMetrics.mids += (rawMids - audioMetrics.mids) * 0.42;
+        audioMetrics.highs += (rawHighs - audioMetrics.highs) * 0.42;
+        audioMetrics.energy += (rawEnergy - audioMetrics.energy) * 0.46;
         return;
       }
     }
@@ -185,13 +193,17 @@
     // Fallback: smooth lyric-word / ambient breathing pulse when playing
     const isPlaying = mediaState.active && mediaState.status === 'Playing';
     const t = performance.now() * 0.001;
-    const targetBass = isPlaying ? Math.min(1, 0.16 + wordPulse * 0.65 + Math.sin(t * 2.4) * 0.06) : 0.04;
-    const targetMids = isPlaying ? Math.min(1, 0.12 + wordPulse * 0.45 + Math.cos(t * 1.7) * 0.05) : 0.03;
-    const targetHighs = isPlaying ? Math.min(1, 0.1 + wordPulse * 0.35) : 0.02;
+    const targetBass = isPlaying ? Math.min(1, 0.16 + wordPulse * 0.72 + Math.sin(t * 2.6) * 0.08) : 0.04;
+    const targetMids = isPlaying ? Math.min(1, 0.12 + wordPulse * 0.48 + Math.cos(t * 1.9) * 0.06) : 0.03;
+    const targetHighs = isPlaying ? Math.min(1, 0.1 + wordPulse * 0.38) : 0.02;
 
-    audioMetrics.bass += (targetBass - audioMetrics.bass) * 0.18;
-    audioMetrics.mids += (targetMids - audioMetrics.mids) * 0.18;
-    audioMetrics.highs += (targetHighs - audioMetrics.highs) * 0.18;
+    if (isPlaying && wordPulse > 0.65) {
+      audioMetrics.beat = Math.max(audioMetrics.beat, wordPulse * 0.8);
+    }
+
+    audioMetrics.bass += (targetBass - audioMetrics.bass) * 0.24;
+    audioMetrics.mids += (targetMids - audioMetrics.mids) * 0.22;
+    audioMetrics.highs += (targetHighs - audioMetrics.highs) * 0.22;
     audioMetrics.energy = audioMetrics.bass * 0.6 + audioMetrics.mids * 0.25 + audioMetrics.highs * 0.15;
   }
 
@@ -482,26 +494,76 @@
     const bass = audioMetrics.bass;
     const mids = audioMetrics.mids;
     const highs = audioMetrics.highs;
+    const beat = audioMetrics.beat || 0;
 
     const [c1, c2] = getEdgePalette(timeSec);
 
+    if (settings.edgeAnimation === 'beatbars') {
+      // Trendy Beat-Reactive Border Rim + Symmetrical Minimal Edge Equalizer
+      const spread = (24 + bass * 68 + beat * 44) * thickness * intensity;
+      const rimAlpha = Math.min(0.95, (0.22 + bass * 0.45 + beat * 0.45) * intensity);
+
+      edgeCtx.save();
+      edgeCtx.globalCompositeOperation = 'screen';
+
+      // Soft perimeter glow flaring on beats
+      edgeCtx.globalAlpha = Math.min(0.7, (0.12 + bass * 0.35 + beat * 0.32) * intensity);
+      const topG = edgeCtx.createLinearGradient(0, 0, 0, spread);
+      topG.addColorStop(0, c1);
+      topG.addColorStop(1, 'rgba(0,0,0,0)');
+      edgeCtx.fillStyle = topG;
+      edgeCtx.fillRect(0, 0, w, spread);
+
+      const botG = edgeCtx.createLinearGradient(0, h, 0, h - spread);
+      botG.addColorStop(0, c2);
+      botG.addColorStop(1, 'rgba(0,0,0,0)');
+      edgeCtx.fillStyle = botG;
+      edgeCtx.fillRect(0, h - spread, w, spread);
+
+      // Symmetrical minimal spectrum bars along bottom & top bezels
+      const barCount = 36;
+      const barGap = w / (barCount * 2);
+      const barW = Math.max(2, barGap * 0.42);
+      edgeCtx.globalAlpha = Math.min(0.88, (0.35 + beat * 0.45) * intensity);
+      for (let i = 0; i < barCount; i++) {
+        const bin = freqData
+          ? freqData[Math.min(freqData.length - 1, Math.floor((i / barCount) * 44))] / 255
+          : Math.max(0.08, bass * (0.6 + 0.4 * Math.sin(timeSec * 5 + i * 0.45)));
+        const barH = (4 + bin * 38 + beat * 16) * thickness * intensity;
+        const xRight = w / 2 + i * barGap;
+        const xLeft = w / 2 - (i + 1) * barGap;
+
+        edgeCtx.fillStyle = i % 2 === 0 ? c1 : c2;
+        edgeCtx.fillRect(xRight, h - barH, barW, barH);
+        edgeCtx.fillRect(xLeft, h - barH, barW, barH);
+        edgeCtx.fillRect(xRight, 0, barW, barH * 0.55);
+        edgeCtx.fillRect(xLeft, 0, barW, barH * 0.55);
+      }
+
+      // Crisp reactive bezel outline
+      edgeCtx.globalAlpha = rimAlpha;
+      edgeCtx.strokeStyle = c1;
+      edgeCtx.lineWidth = (2.0 + beat * 3.5 + bass * 2.0) * thickness;
+      edgeCtx.strokeRect(1.5, 1.5, w - 3, h - 3);
+      edgeCtx.restore();
+      return;
+    }
+
     if (settings.edgeAnimation === 'sweep') {
-      // Traveling luminous bezel beam (matches the video example!)
+      // Traveling luminous bezel beam + beat-reactive flare (matches the video example!)
       const isPlaying = mediaState.active && mediaState.status === 'Playing';
-      const speed = (isPlaying ? 0.55 + bass * 1.45 + mids * 0.45 : 0.22);
+      const speed = (isPlaying ? 0.55 + bass * 1.45 + mids * 0.45 + beat * 0.9 : 0.22);
       sweepAngle = (sweepAngle + dt * speed) % (Math.PI * 2);
 
       const cx = w / 2;
       const cy = h / 2;
-      const r = Math.hypot(cx, cy);
-      const beamWidth = (3.0 + bass * 5.5) * thickness;
-      const glowBlur = (14 + bass * 34) * intensity;
+      const beamWidth = (3.0 + bass * 5.5 + beat * 4.5) * thickness;
 
-      // Subtle ambient edge base
-      const baseSpread = (18 + bass * 42) * thickness * intensity;
+      // Subtle ambient edge base flaring on kicks
+      const baseSpread = (18 + bass * 42 + beat * 36) * thickness * intensity;
       edgeCtx.save();
       edgeCtx.globalCompositeOperation = 'screen';
-      edgeCtx.globalAlpha = Math.min(0.45, (0.06 + bass * 0.22) * intensity);
+      edgeCtx.globalAlpha = Math.min(0.55, (0.06 + bass * 0.22 + beat * 0.25) * intensity);
       const topGrad = edgeCtx.createLinearGradient(0, 0, 0, baseSpread);
       topGrad.addColorStop(0, c1);
       topGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -513,6 +575,14 @@
       botGrad.addColorStop(1, 'rgba(0,0,0,0)');
       edgeCtx.fillStyle = botGrad;
       edgeCtx.fillRect(0, h - baseSpread, w, baseSpread);
+
+      // Subtle beat-snap perimeter hairline
+      if (beat > 0.08) {
+        edgeCtx.globalAlpha = Math.min(0.65, beat * 0.55 * intensity);
+        edgeCtx.strokeStyle = c1;
+        edgeCtx.lineWidth = (1.5 + beat * 2.5) * thickness;
+        edgeCtx.strokeRect(1, 1, w - 2, h - 2);
+      }
       edgeCtx.restore();
 
       // Primary + opposing sweeping bezel beams using conic gradient
@@ -873,6 +943,7 @@
     optPosterIntro.checked = settings.posterIntro !== false;
     optBgMode.value = settings.backgroundMode || (settings.albumBackdrop ? 'cover' : 'black');
     optLyricOffset.value = String(settings.lyricOffsetMs || 0);
+    if (offsetValEl) offsetValEl.textContent = `${settings.lyricOffsetMs || 0}ms`;
     optIdleSeconds.value = String(settings.idleSeconds);
     optIdleMusicOnly.checked = settings.idleMusicOnly;
     optShowTrack.checked = settings.showTrackPill;
@@ -995,7 +1066,11 @@
   optEdgeIntensity.addEventListener('input', () => window.constellationAPI.updateSettings({ edgeIntensity: parseFloat(optEdgeIntensity.value) }));
   optPosterIntro.addEventListener('change', () => window.constellationAPI.updateSettings({ posterIntro: optPosterIntro.checked }));
   optBgMode.addEventListener('change', () => window.constellationAPI.updateSettings({ backgroundMode: optBgMode.value }));
-  optLyricOffset.addEventListener('input', () => window.constellationAPI.updateSettings({ lyricOffsetMs: parseInt(optLyricOffset.value, 10) }));
+  optLyricOffset.addEventListener('input', () => {
+    const val = parseInt(optLyricOffset.value, 10);
+    if (offsetValEl) offsetValEl.textContent = `${val}ms`;
+    window.constellationAPI.updateSettings({ lyricOffsetMs: val });
+  });
   optIdleSeconds.addEventListener('change', () => window.constellationAPI.updateSettings({ idleSeconds: parseInt(optIdleSeconds.value, 10) }));
   optIdleMusicOnly.addEventListener('change', () => window.constellationAPI.updateSettings({ idleMusicOnly: optIdleMusicOnly.checked }));
   optShowTrack.addEventListener('change', () => window.constellationAPI.updateSettings({ showTrackPill: optShowTrack.checked }));

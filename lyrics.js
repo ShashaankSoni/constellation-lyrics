@@ -6,8 +6,15 @@ function parseLrc(lrcText, durationMs = 0) {
   if (!lrcText) return [];
   const lines = [];
   const regex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+  let globalOffsetMs = 0;
 
   for (const rawLine of lrcText.split(/\r?\n/)) {
+    const offsetMatch = rawLine.match(/^\[offset:\s*([+-]?\d+)\s*\]$/i);
+    if (offsetMatch) {
+      globalOffsetMs = parseInt(offsetMatch[1], 10) || 0;
+      continue;
+    }
+
     const timestamps = [];
     let match;
     regex.lastIndex = 0;
@@ -16,7 +23,7 @@ function parseLrc(lrcText, durationMs = 0) {
       const sec = parseInt(match[2], 10);
       const msRaw = match[3] || '0';
       const ms = parseInt(msRaw.padEnd(3, '0').slice(0, 3), 10);
-      timestamps.push(min * 60000 + sec * 1000 + ms);
+      timestamps.push(Math.max(0, min * 60000 + sec * 1000 + ms + globalOffsetMs));
     }
     const text = rawLine.replace(regex, '').trim();
     if (timestamps.length > 0 && text.length > 0) {
@@ -80,16 +87,45 @@ function parseLrc(lrcText, durationMs = 0) {
 }
 
 async function fetchLyrics(title, artist, album = '', durationMs = 0) {
-  const cleanTitle = (title || '').replace(/\s*\(.*?\)\s*|\s*\[.*?\]\s*/g, ' ').trim();
-  const key = `${title}|${artist}`.toLowerCase();
+  const cleanTitle = (title || '')
+    .replace(/\s*\(From\s+[^)]*\)\s*/gi, ' ')
+    .replace(/\s*-\s*From\s+.*$/i, '')
+    .replace(/\s*\(.*?\)\s*|\s*\[.*?\]\s*/g, ' ')
+    .trim();
+  const primaryArtist = (artist || '').split(/[,&]|feat\.?|ft\.?/i)[0].trim();
+  const key = `${title}|${artist}|${Math.round(durationMs / 1000)}`.toLowerCase();
   if (CACHE.has(key)) return CACHE.get(key);
 
   const tryFetch = async (url) => {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'ConstellationLyrics/1.0 (https://github.com/local/constellation-lyrics)' }
-    });
-    if (!res.ok) return null;
-    return res.json();
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'ConstellationLyrics/1.0 (https://github.com/ShashaankSoni/constellation-lyrics)' }
+      });
+      if (!res.ok) return null;
+      return res.json();
+    } catch {
+      return null;
+    }
+  };
+
+  const pickBestMatch = (results) => {
+    if (!Array.isArray(results) || results.length === 0) return null;
+    const synced = results.filter(r => r.syncedLyrics);
+    const pool = synced.length > 0 ? synced : results.filter(r => r.plainLyrics);
+    if (pool.length === 0) return null;
+    if (durationMs <= 0) return pool[0];
+
+    const targetSec = durationMs / 1000;
+    let best = pool[0];
+    let bestDiff = Infinity;
+    for (const item of pool) {
+      const d = typeof item.duration === 'number' ? Math.abs(item.duration - targetSec) : 999;
+      if (d < bestDiff) {
+        bestDiff = d;
+        best = item;
+      }
+    }
+    return best;
   };
 
   try {
@@ -102,11 +138,31 @@ async function fetchLyrics(title, artist, album = '', durationMs = 0) {
 
     let data = await tryFetch(`https://lrclib.net/api/get?${params.toString()}`);
 
-    if (!data || (!data.syncedLyrics && !data.plainLyrics)) {
-      const searchParams = new URLSearchParams({ q: `${cleanTitle} ${artist}` });
-      const results = await tryFetch(`https://lrclib.net/api/search?${searchParams.toString()}`);
-      if (Array.isArray(results) && results.length > 0) {
-        data = results.find(r => r.syncedLyrics) || results[0];
+    // Fallback 1: cleaned title + primary artist (handles Bollywood "(From ...)" & multi-artist tags)
+    if (!data || !data.syncedLyrics) {
+      const p2 = new URLSearchParams({
+        track_name: cleanTitle || title,
+        artist_name: primaryArtist || artist
+      });
+      if (durationMs > 0) p2.set('duration', String(Math.round(durationMs / 1000)));
+      const d2 = await tryFetch(`https://lrclib.net/api/get?${p2.toString()}`);
+      if (d2 && (d2.syncedLyrics || (!data && d2.plainLyrics))) {
+        data = d2;
+      }
+    }
+
+    // Fallback 2: search with duration matching so we never pick a slowed/reverb or wrong edit
+    if (!data || !data.syncedLyrics) {
+      const q1 = `${cleanTitle} ${primaryArtist}`.trim();
+      const res1 = await tryFetch(`https://lrclib.net/api/search?${new URLSearchParams({ q: q1 }).toString()}`);
+      let candidate = pickBestMatch(res1);
+      if (!candidate || (!candidate.syncedLyrics && cleanTitle)) {
+        const res2 = await tryFetch(`https://lrclib.net/api/search?${new URLSearchParams({ q: cleanTitle }).toString()}`);
+        const c2 = pickBestMatch(res2);
+        if (c2 && (c2.syncedLyrics || !candidate)) candidate = c2;
+      }
+      if (candidate && (candidate.syncedLyrics || !data)) {
+        data = candidate;
       }
     }
 
