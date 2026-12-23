@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Constellation Lyrics</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle Liquid/Water Ripple SVG Filter for Smoky Album Cover -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="water-distort" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence id="water-turb" type="fractalNoise" baseFrequency="0.007 0.011" numOctaves="2" seed="7" result="noise" />
+        <feDisplacementMap id="water-disp" in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Optional Album Art Backdrop & Smoky Floating Cover -->
+  <div id="album-backdrop"></div>
+  <div id="album-vignette"></div>
+  <div id="floating-cover-bg"><img id="floating-cover-img" alt="" /></div>
+  <div id="smoke-layer">
+    <div class="smoke-wisp wisp-1"></div>
+    <div class="smoke-wisp wisp-2"></div>
+    <div class="smoke-wisp wisp-3"></div>
+  </div>
+
+  <!-- Edge Lighting Canvas (all 4 screen edges) -->
+  <canvas id="edge-canvas"></canvas>
+
+  <!-- Constellation Lines & Star Nodes Canvas -->
+  <canvas id="constellation-canvas"></canvas>
+
+  <!-- Lock Screen Clock Header -->
+  <header id="clock-header">
+    <div id="date-display">Sun Dec 20</div>
+    <div id="time-display">4:08</div>
+  </header>
+
+  <!-- Centered Song Poster Intro (fades & distorts into lyrics) -->
+  <section id="poster-stage" class="poster-hidden" aria-hidden="true">
+    <div id="poster-card">
+      <img id="poster-art" alt="" />
+    </div>
+    <div id="poster-title"></div>
+    <div id="poster-artist"></div>
+  </section>
+
+  <!-- Kinetic Typography Word Layer -->
+  <main id="lyrics-stage" aria-live="polite"></main>
+
+  <!-- Subtle Lock Hint & Track Pill -->
+  <footer id="bottom-hud">
+    <div id="track-pill" class="hidden">
+      <img id="album-art" alt="" />
+      <div id="track-meta">
+        <span id="track-title"></span>
+        <span id="track-artist"></span>
+      </div>
+    </div>
+    <div id="unlock-hint">Press Esc or click to unlock · Press S for settings</div>
+  </footer>
+
+  <!-- Quick Settings Drawer (press S or click gear when unlocked/hovered) -->
+  <aside id="settings-drawer" class="hidden">
+    <div class="drawer-header">
+      <span>Constellation Settings</span>
+      <button id="close-settings" title="Close (S)">✕</button>
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-edge-enabled">Edge Lighting</label>
+      <input type="checkbox" id="opt-edge-enabled" checked />
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-edge-mode">Lighting &amp; Star Color</label>
+      <select id="opt-edge-mode">
+        <option value="monochrome">Monochrome Silver</option>
+        <option value="custom">Custom Color Wheel</option>
+        <option value="album">Album Art Aura</option>
+        <option value="spectrum">Neon Spectrum</option>
+        <option value="ember">Warm Ember</option>
+      </select>
+    </div>
+
+    <div id="color-wheel-row" class="color-wheel-section">
+      <div class="color-wheel-info">
+        <span class="cw-title">Color Wheel</span>
+        <div class="cw-swatch-line">
+          <span id="cw-swatch"></span>
+          <span id="cw-hex">#FF3B5C</span>
+        </div>
+        <span class="cw-hint">Click or drag to tint edges &amp; stars</span>
+      </div>
+      <canvas id="color-wheel" width="112" height="112"></canvas>
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-edge-anim">Edge Animation</label>
+      <select id="opt-edge-anim">
+        <option value="sweep">Music Sync Sweep</option>
+        <option value="pulse">Ambient Pulse</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-edge-thickness">Edge Thickness</label>
+      <input type="range" id="opt-edge-thickness" min="0.4" max="2.2" step="0.1" value="1.0" />
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-edge-intensity">Glow Intensity</label>
+      <input type="range" id="opt-edge-intensity" min="0.2" max="2.0" step="0.1" value="1.0" />
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-poster-intro">Poster Intro Transition</label>
+      <input type="checkbox" id="opt-poster-intro" checked />
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-bg-mode">Background</label>
+      <select id="opt-bg-mode">
+        <option value="black">Pure Black</option>
+        <option value="cover">Album Cover</option>
+        <option value="smoky">Smoky Floating Cover</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-lyric-offset">Lyric Sync Offset</label>
+      <input type="range" id="opt-lyric-offset" min="-2000" max="2000" step="100" value="0" />
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-idle-seconds">Auto-Start on Idle</label>
+      <select id="opt-idle-seconds">
+        <option value="0">Off (Hotkey Only)</option>
+        <option value="30">30 seconds</option>
+        <option value="60">1 minute</option>
+        <option value="120">2 minutes</option>
+        <option value="300">5 minutes</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-idle-music-only">Idle Only When Playing</label>
+      <input type="checkbox" id="opt-idle-music-only" checked />
+    </div>
+
+    <div class="setting-row">
+      <label for="opt-show-track">Show Track Pill</label>
+      <input type="checkbox" id="opt-show-track" checked />
+    </div>
+
+    <div id="drawer-player-row">
+      <img id="drawer-mini-art" alt="" />
+      <span id="drawer-song-name">No song playing</span>
+      <button id="btn-next-song" title="Next Song">Next ⏭</button>
+    </div>
+
+    <div class="drawer-actions">
+      <button id="btn-demo">Preview Demo</button>
+      <button id="btn-unlock">Minimize to Tray</button>
+    </div>
+  </aside>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "constellation-lyrics",
+  "version": "1.0.0",
+  "description": "Aesthetic constellation typography lyrics & music-reactive edge lighting lock-screen/screensaver for Windows + Spotify",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^35.7.5"
+  }
+}
