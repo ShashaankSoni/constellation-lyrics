@@ -514,23 +514,26 @@
       edgeCtx.lineJoin = 'round';
 
       if (isPosterActive || !isPlaying) {
-        // Still breathing border (70% top/sides, fading softly toward bottom)
+        // Still breathing border: top edge + right side (~70% down), no left side
         const tubeWidth = (2.6 + breathe * 1.8 + bass * 2.2) * thickness;
         const glowAlpha = Math.min(0.9, (0.35 + breathe * 0.35 + bass * 0.25) * intensity);
 
-        const vGrad = edgeCtx.createLinearGradient(0, 0, 0, h);
-        vGrad.addColorStop(0.00, c1);
-        vGrad.addColorStop(0.38, c2);
-        vGrad.addColorStop(0.72, c1);
-        vGrad.addColorStop(0.96, 'rgba(0,0,0,0)');
-        vGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
+        const diagGrad = edgeCtx.createLinearGradient(0, 0, w, h);
+        diagGrad.addColorStop(0.00, c1);
+        diagGrad.addColorStop(0.45, c2);
+        diagGrad.addColorStop(0.75, c1);
+        diagGrad.addColorStop(0.95, 'rgba(0,0,0,0)');
+        diagGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
 
         const drawStill = (lw, alpha) => {
           edgeCtx.globalAlpha = alpha;
-          edgeCtx.strokeStyle = vGrad;
+          edgeCtx.strokeStyle = diagGrad;
           edgeCtx.lineWidth = lw;
           edgeCtx.beginPath();
-          edgeCtx.roundRect(inset, inset, w - inset * 2, h - inset * 2, rad);
+          edgeCtx.moveTo(inset, inset);
+          edgeCtx.lineTo(w - inset - rad, inset);
+          edgeCtx.quadraticCurveTo(w - inset, inset, w - inset, inset + rad);
+          edgeCtx.lineTo(w - inset, h - inset - rad);
           edgeCtx.stroke();
         };
         drawStill(tubeWidth * 4.2, glowAlpha * 0.16);
