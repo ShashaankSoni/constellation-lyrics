@@ -64,6 +64,7 @@
   let sweepAngle = 0;
   let lastEdgeTime = 0;
   let trackChangedAt = 0;
+  let isPosterActive = false;
 
   let mediaState = {
     active: false,
@@ -499,54 +500,76 @@
     const [c1, c2] = getEdgePalette(timeSec);
 
     if (settings.edgeAnimation === 'halfborder') {
-      // Stationary 70% top / 30% lower-side wavy neon border (matches the Popular photo)
+      // Phase 1 (song intro / poster): still, gently breathing neon border
+      // Phase 2 (lyrics playing): that same neon border starts flowing around the bezel
       const isPlaying = mediaState.active && mediaState.status === 'Playing';
-      const beatSurge = Math.min(1, beat * 1.1 + bass * 0.7);
-      const tubeWidth = (2.8 + beatSurge * 4.5) * thickness;
-      const glowAlpha = isPlaying
-        ? Math.min(0.95, (0.48 + beatSurge * 0.45) * intensity)
-        : 0.35 * intensity;
+      const beatSurge = Math.min(1, beat * 1.15 + Math.max(0, bass - 0.14) * 1.0);
+      const breathe = 0.5 + 0.5 * Math.sin(timeSec * 2.1);
 
-      // Vertical gradient: strong along top & upper 70%, fading smoothly to 0 in bottom 30%
-      const vGrad = edgeCtx.createLinearGradient(0, 0, 0, h);
-      const waveShift = Math.sin(timeSec * 1.6) * 0.04 + beatSurge * 0.05;
-      const stopMid = Math.max(0.45, Math.min(0.85, 0.70 + waveShift));
-      vGrad.addColorStop(0.00, c1);
-      vGrad.addColorStop(0.28, c2);
-      vGrad.addColorStop(stopMid, c1);
-      vGrad.addColorStop(Math.min(0.98, stopMid + 0.18), 'rgba(0,0,0,0)');
-      vGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
-
+      const inset = 3;
+      const rad = 14;
       edgeCtx.save();
       edgeCtx.globalCompositeOperation = 'screen';
       edgeCtx.lineCap = 'round';
       edgeCtx.lineJoin = 'round';
 
-      // Soft top ambient bleed (strongest at top bezel like the photo)
-      const topSpread = (26 + beatSurge * 54) * thickness * intensity;
-      edgeCtx.globalAlpha = Math.min(0.55, (0.18 + beatSurge * 0.32) * intensity);
-      const topBloom = edgeCtx.createLinearGradient(0, 0, 0, topSpread);
-      topBloom.addColorStop(0, c1);
-      topBloom.addColorStop(0.45, c2);
-      topBloom.addColorStop(1, 'rgba(0,0,0,0)');
-      edgeCtx.fillStyle = topBloom;
-      edgeCtx.fillRect(0, 0, w, topSpread);
+      if (isPosterActive || !isPlaying) {
+        // Still breathing border (70% top/sides, fading softly toward bottom)
+        const tubeWidth = (2.6 + breathe * 1.8 + bass * 2.2) * thickness;
+        const glowAlpha = Math.min(0.9, (0.35 + breathe * 0.35 + bass * 0.25) * intensity);
 
-      // Gentle wavy shimmer along the top & side borders
-      const inset = 3;
-      const rad = 14;
-      const drawHalfBorder = (lw, alpha) => {
-        edgeCtx.globalAlpha = alpha;
-        edgeCtx.strokeStyle = vGrad;
-        edgeCtx.lineWidth = lw;
-        edgeCtx.beginPath();
-        edgeCtx.roundRect(inset, inset, w - inset * 2, h - inset * 2, rad);
-        edgeCtx.stroke();
-      };
+        const vGrad = edgeCtx.createLinearGradient(0, 0, 0, h);
+        vGrad.addColorStop(0.00, c1);
+        vGrad.addColorStop(0.38, c2);
+        vGrad.addColorStop(0.72, c1);
+        vGrad.addColorStop(0.96, 'rgba(0,0,0,0)');
+        vGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
 
-      drawHalfBorder(tubeWidth * 4.2, glowAlpha * 0.18);
-      drawHalfBorder(tubeWidth * 2.0, glowAlpha * 0.40);
-      drawHalfBorder(tubeWidth, glowAlpha);
+        const drawStill = (lw, alpha) => {
+          edgeCtx.globalAlpha = alpha;
+          edgeCtx.strokeStyle = vGrad;
+          edgeCtx.lineWidth = lw;
+          edgeCtx.beginPath();
+          edgeCtx.roundRect(inset, inset, w - inset * 2, h - inset * 2, rad);
+          edgeCtx.stroke();
+        };
+        drawStill(tubeWidth * 4.2, glowAlpha * 0.16);
+        drawStill(tubeWidth * 2.0, glowAlpha * 0.38);
+        drawStill(tubeWidth, glowAlpha);
+      } else {
+        // Lyrics started -> same neon border starts flowing smoothly!
+        const speed = 0.65 + beatSurge * 2.1 + mids * 0.4;
+        sweepAngle = (sweepAngle + dt * speed) % (Math.PI * 2);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const tubeWidth = (2.6 + beatSurge * 5.8) * thickness;
+        const glowAlpha = Math.min(0.95, (0.42 + beatSurge * 0.52) * intensity);
+
+        const conic = edgeCtx.createConicGradient(sweepAngle, cx, cy);
+        conic.addColorStop(0.00, 'rgba(0,0,0,0)');
+        conic.addColorStop(0.08, c2);
+        conic.addColorStop(0.22, c1);
+        conic.addColorStop(0.36, 'rgba(0,0,0,0)');
+        conic.addColorStop(0.50, 'rgba(0,0,0,0)');
+        conic.addColorStop(0.58, c1);
+        conic.addColorStop(0.72, c2);
+        conic.addColorStop(0.86, 'rgba(0,0,0,0)');
+        conic.addColorStop(1.00, 'rgba(0,0,0,0)');
+
+        const drawFlow = (lw, alpha) => {
+          edgeCtx.globalAlpha = alpha;
+          edgeCtx.strokeStyle = conic;
+          edgeCtx.lineWidth = lw;
+          edgeCtx.beginPath();
+          edgeCtx.roundRect(inset, inset, w - inset * 2, h - inset * 2, rad);
+          edgeCtx.stroke();
+        };
+        drawFlow(tubeWidth * 4.4, glowAlpha * 0.16);
+        drawFlow(tubeWidth * 2.1, glowAlpha * 0.38);
+        drawFlow(tubeWidth, glowAlpha);
+      }
+
       edgeCtx.restore();
       return;
     }
@@ -737,6 +760,7 @@
     const justChangedTrack = mediaState.active && (nowMs - trackChangedAt < 2300) && posMs < firstStartMs + 2500;
     const inLongInstrumental = cachedGroups.length > 0 && !currentGroup && posMs > firstStartMs;
     const showPoster = !!(settings.posterIntro && mediaState.active && mediaState.title && (inIntroBeforeLyrics || justChangedTrack || inLongInstrumental));
+    isPosterActive = showPoster;
 
     posterStageEl.classList.toggle('poster-hidden', !showPoster);
     lyricsStage.classList.toggle('lyrics-dimmed', showPoster);
