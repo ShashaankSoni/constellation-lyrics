@@ -22,11 +22,18 @@ jobs:
           node-version: 22
 
       - name: Assign release version
+        id: version
         shell: pwsh
         run: |
           $package = Get-Content package.json -Raw | ConvertFrom-Json
           $package.version = "1.0.${{ github.run_number }}"
           $package | ConvertTo-Json -Depth 100 | Set-Content package.json -Encoding utf8
+          "version=$($package.version)" >> $env:GITHUB_OUTPUT
+
+      - name: Create release tag
+        run: |
+          git tag "v${{ steps.version.outputs.version }}"
+          git push origin "v${{ steps.version.outputs.version }}"
 
       - name: Install dependencies
         run: npm install
