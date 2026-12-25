@@ -99,7 +99,7 @@ async function fetchLyrics(title, artist, album = '', durationMs = 0) {
   const tryFetch = async (url) => {
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Noctune/1.0 (https://github.com/ShashaankSoni/constellation-lyrics)' }
+        headers: { 'User-Agent': 'Noctune/1.0 (https://github.com/ShashaankSoni/noctune)' }
       });
       if (!res.ok) return null;
       return res.json();
