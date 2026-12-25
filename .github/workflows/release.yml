@@ -1,4 +1,4 @@
-name: Build and publish Windows installer
+name: Build and publish Noctune installer
 
 on:
   push:

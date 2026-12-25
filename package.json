@@ -1,7 +1,7 @@
 {
-  "name": "constellation-lyrics",
+  "name": "noctune",
   "version": "1.0.0",
-  "description": "Aesthetic constellation typography lyrics & music-reactive edge lighting lock-screen/screensaver for Windows + Spotify",
+  "description": "Noctune music-reactive lyrics and ambient edge lighting for Windows",
   "author": "Shashaank Soni",
   "main": "main.js",
   "scripts": {
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.constellationlyrics.app",
-    "productName": "Constellation Lyrics",
+    "productName": "Noctune",
     "asar": true,
     "directories": {
       "output": "release"

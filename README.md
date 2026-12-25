@@ -1,4 +1,4 @@
-# Constellation Lyrics
+# Noctune
 
 An OLED-black aesthetic lock-screen lyric visualizer and music-reactive display edge lighting app for Windows + Spotify.
 
@@ -11,7 +11,7 @@ An OLED-black aesthetic lock-screen lyric visualizer and music-reactive display 
 
 ## Install on Windows
 
-Download the latest **Constellation Lyrics Setup** installer from the [GitHub Releases](https://github.com/ShashaankSoni/constellation-lyrics/releases) page and run it. The installer adds Start Menu and desktop shortcuts; no Node.js or Command Prompt setup is required. The app checks for updates automatically and offers to restart when an update is ready. Updates install on the next app quit if you choose Later.
+Download the latest **Noctune Setup** installer from the [GitHub Releases](https://github.com/ShashaankSoni/constellation-lyrics/releases) page and run it. The installer adds Start Menu and desktop shortcuts; no Node.js or Command Prompt setup is required. The app checks for updates automatically and offers to restart when an update is ready. Updates install on the next app quit if you choose Later.
 
 ## Build from source
 

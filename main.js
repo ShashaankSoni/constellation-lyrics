@@ -296,7 +296,7 @@ async function checkForAppUpdates() {
     await dialog.showMessageBox({
       type: 'info',
       title: 'Updates',
-      message: 'Automatic updates are available in the installed version of Constellation Lyrics.'
+      message: 'Automatic updates are available in the installed version of Noctune.'
     });
     return;
   }
@@ -307,7 +307,7 @@ async function checkForAppUpdates() {
       await dialog.showMessageBox({
         type: 'info',
         title: 'You’re up to date',
-        message: `Constellation Lyrics ${app.getVersion()} is the latest version.`
+        message: `Noctune ${app.getVersion()} is the latest version.`
       });
     }
   } catch {
@@ -329,7 +329,7 @@ function setupAutoUpdates() {
     const result = await dialog.showMessageBox({
       type: 'info',
       title: 'Update ready',
-      message: 'A new version of Constellation Lyrics has downloaded.',
+      message: 'A new version of Noctune has downloaded.',
       detail: 'Restart the app now to install it. You can also choose Later; it will install when you next quit.',
       buttons: ['Restart now', 'Later'],
       defaultId: 0,
@@ -439,7 +439,7 @@ app.whenReady().then(() => {
 
   tray = new Tray(createStarTrayIcon());
   const hotkeyHint = registeredHotkeys.length > 0 ? registeredHotkeys.join(' / ') : 'Tray Click';
-  tray.setToolTip(`Constellation Lyrics (${hotkeyHint})`);
+  tray.setToolTip(`Noctune (${hotkeyHint})`);
   tray.setContextMenu(buildTrayMenu());
   tray.on('click', toggleLockScreen);
 

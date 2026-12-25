@@ -8,5 +8,5 @@ electronExe = appDir & "\node_modules\electron\dist\electron.exe"
 If fso.FileExists(electronExe) Then
   WshShell.Run """" & electronExe & """ .", 0, False
 Else
-  MsgBox "Electron binary not found. Please run 'npm install' in this folder first (requires Node.js).", 48, "Constellation Lyrics"
+  MsgBox "Electron binary not found. Please run 'npm install' in this folder first (requires Node.js).", 48, "Noctune"
 End If
