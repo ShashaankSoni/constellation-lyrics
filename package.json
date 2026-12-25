@@ -4,9 +4,59 @@
   "description": "Aesthetic constellation typography lyrics & music-reactive edge lighting lock-screen/screensaver for Windows + Spotify",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
   },
   "dependencies": {
-    "electron": "^35.7.5"
+    "electron": "^35.7.5",
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.constellationlyrics.app",
+    "productName": "Constellation Lyrics",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "**/*",
+      "!release/**",
+      "!.git/**"
+    ],
+    "extraResources": [
+      {
+        "from": "smtc-worker.ps1",
+        "to": "smtc-worker.ps1"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ShashaankSoni",
+        "repo": "constellation-lyrics",
+        "releaseType": "release"
+      }
+    ]
   }
 }

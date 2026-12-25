@@ -8,12 +8,14 @@ const {
   powerMonitor,
   session,
   desktopCapturer,
-  nativeImage
+  nativeImage,
+  dialog
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { spawn } = require('child_process');
+const { autoUpdater } = require('electron-updater');
 const { fetchLyrics, parseLrc, fetchArtworkUrl } = require('./lyrics');
 const SMTC_CMD_FILE = path.join(os.tmpdir(), 'constellation_smtc_cmd.txt');
 
@@ -204,7 +206,9 @@ async function startDemo() {
 }
 
 function startSmtcWorker() {
-  const scriptPath = path.join(__dirname, 'smtc-worker.ps1');
+  const scriptPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'smtc-worker.ps1')
+    : path.join(__dirname, 'smtc-worker.ps1');
   smtcProc = spawn('powershell.exe', [
     '-NoProfile',
     '-ExecutionPolicy', 'Bypass',
@@ -287,6 +291,57 @@ function startSmtcWorker() {
   });
 }
 
+async function checkForAppUpdates() {
+  if (!app.isPackaged) {
+    await dialog.showMessageBox({
+      type: 'info',
+      title: 'Updates',
+      message: 'Automatic updates are available in the installed version of Constellation Lyrics.'
+    });
+    return;
+  }
+
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    if (!result || result.isUpdateAvailable === false) {
+      await dialog.showMessageBox({
+        type: 'info',
+        title: 'You’re up to date',
+        message: `Constellation Lyrics ${app.getVersion()} is the latest version.`
+      });
+    }
+  } catch {
+    await dialog.showMessageBox({
+      type: 'warning',
+      title: 'Update check failed',
+      message: 'Could not check for updates. Please check your internet connection and try again.'
+    });
+  }
+}
+
+function setupAutoUpdates() {
+  if (!app.isPackaged) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('error', () => {});
+  autoUpdater.on('update-downloaded', async () => {
+    const result = await dialog.showMessageBox({
+      type: 'info',
+      title: 'Update ready',
+      message: 'A new version of Constellation Lyrics has downloaded.',
+      detail: 'Restart the app now to install it. You can also choose Later; it will install when you next quit.',
+      buttons: ['Restart now', 'Later'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    if (result.response === 0) autoUpdater.quitAndInstall();
+  });
+
+  setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 15000);
+  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 4 * 60 * 60 * 1000);
+}
+
 function buildTrayMenu() {
   const modes = [
     { id: 'monochrome', label: 'Monochrome Silver' },
@@ -306,6 +361,7 @@ function buildTrayMenu() {
   return Menu.buildFromTemplate([
     { label: isLocked ? 'Hide Lock Screen' : 'Enter Lock Screen (Ctrl+Alt+L)', click: toggleLockScreen },
     { label: 'Preview Demo Lyrics', click: startDemo },
+    { label: 'Check for Updates…', click: checkForAppUpdates },
     { type: 'separator' },
     {
       label: 'Edge Lighting',
@@ -353,6 +409,7 @@ function updateSettings(partial) {
 
 app.whenReady().then(() => {
   loadSettings();
+  setupAutoUpdates();
 
   // Grant loopback system audio automatically for edge lighting
   session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
