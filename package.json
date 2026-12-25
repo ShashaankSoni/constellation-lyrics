@@ -2,16 +2,17 @@
   "name": "constellation-lyrics",
   "version": "1.0.0",
   "description": "Aesthetic constellation typography lyrics & music-reactive edge lighting lock-screen/screensaver for Windows + Spotify",
+  "author": "Shashaank Soni",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis"
   },
   "dependencies": {
-    "electron": "^35.7.5",
     "electron-updater": "^6.6.2"
   },
   "devDependencies": {
+    "electron": "^35.7.5",
     "electron-builder": "^26.0.12"
   },
   "build": {
