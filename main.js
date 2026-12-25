@@ -76,29 +76,10 @@ function saveSettings() {
   } catch {}
 }
 
-// Create a crisp 16x16 white 4-pointed star tray icon via raw RGBA buffer
-function createStarTrayIcon() {
-  const size = 16;
-  const buf = Buffer.alloc(size * size * 4, 0);
-  const cx = 7.5;
-  const cy = 7.5;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = Math.abs(x - cx) / 7.0;
-      const dy = Math.abs(y - cy) / 7.0;
-      // Superellipse star shape: |dx|^0.55 + |dy|^0.55 <= 0.85
-      const d = Math.pow(dx, 0.58) + Math.pow(dy, 0.58);
-      if (d <= 0.92) {
-        const alpha = Math.max(0, Math.min(255, Math.round((0.92 - d) * 4.5 * 255)));
-        const idx = (y * size + x) * 4;
-        buf[idx] = 255;
-        buf[idx + 1] = 255;
-        buf[idx + 2] = 255;
-        buf[idx + 3] = alpha;
-      }
-    }
-  }
-  return nativeImage.createFromBuffer(buf, { width: size, height: size });
+function createNoctuneTrayIcon() {
+  const iconPath = path.join(__dirname, 'assets', 'noctune-icon.png');
+  const icon = nativeImage.createFromPath(iconPath);
+  return icon.resize({ width: 16, height: 16 });
 }
 
 function createWindow() {
@@ -437,7 +418,7 @@ app.whenReady().then(() => {
     } catch {}
   }
 
-  tray = new Tray(createStarTrayIcon());
+  tray = new Tray(createNoctuneTrayIcon());
   const hotkeyHint = registeredHotkeys.length > 0 ? registeredHotkeys.join(' / ') : 'Tray Click';
   tray.setToolTip(`Noctune (${hotkeyHint})`);
   tray.setContextMenu(buildTrayMenu());

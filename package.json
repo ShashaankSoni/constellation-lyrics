@@ -34,6 +34,7 @@
       }
     ],
     "win": {
+      "icon": "assets/noctune-icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -42,6 +43,8 @@
       ]
     },
     "nsis": {
+      "installerIcon": "assets/noctune-icon.ico",
+      "uninstallerIcon": "assets/noctune-icon.ico",
       "oneClick": false,
       "perMachine": false,
       "allowElevation": false,
