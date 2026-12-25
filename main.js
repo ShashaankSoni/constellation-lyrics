@@ -34,7 +34,7 @@ const DEFAULT_SETTINGS = {
   customColor: '#ff3b5c',
   posterIntro: true,
   backgroundMode: 'smoky',
-  lyricOffsetMs: 0,
+  lyricOffsetMs: 1500,
   idleSeconds: 60,
   idleMusicOnly: true,
   showTrackPill: true
