@@ -12,9 +12,19 @@ An OLED-black aesthetic lock-screen lyric visualizer and music-reactive display 
 - **Custom Color Wheel & Backgrounds**: Pick any RGB tint for edges, stars, and glows, and switch between Pure Black, Album Cover, or Smoky Floating Cover (with liquid water-ripple distortion and poster intro transitions).
 - **Tray, Hotkeys & Auto-Idle**: Toggle anytime with `Ctrl+Alt+L` / `Ctrl+Shift+L` / `Alt+Shift+L`, press `S` for settings, or auto-launch on Windows idle/boot.
 
-## Install on Windows
+## Download and install on Windows
 
-Download the latest **Noctune Setup** installer from the [GitHub Releases](https://github.com/ShashaankSoni/noctune/releases) page and run it. The installer adds Start Menu and desktop shortcuts; no Node.js or Command Prompt setup is required. The app checks for updates automatically and offers to restart when an update is ready. Updates install on the next app quit if you choose Later.
+1. Open the [Noctune Releases page](https://github.com/ShashaankSoni/noctune/releases).
+2. Open the release marked **Latest** and download **Noctune-Setup** ending in `.exe`. You do not need the source-code files or `.blockmap` file.
+3. Open the downloaded installer and follow the prompts. You can choose the install folder; the installer creates Start Menu and desktop shortcuts.
+4. Launch Noctune. Start music in a player supported by Windows media controls, such as Spotify, and Noctune will pick up the track when Windows exposes its playback session.
+5. Press `S` to open settings. Use **Lyric Sync** to move the on-screen words earlier or later until they match the song. Your setting is saved.
+
+No Node.js or Command Prompt setup is needed for the installer. Noctune checks for updates and offers to restart when an update is ready. If you choose **Later**, the update installs when you next quit the app.
+
+### Windows security prompt
+
+Noctune is not code-signed yet, so Windows may show a **Windows protected your PC** SmartScreen warning the first time. Only continue if you downloaded the installer from the official [Noctune Releases page](https://github.com/ShashaankSoni/noctune/releases) and are comfortable running it: choose **More info**, then **Run anyway**.
 
 ## Build from source
 
